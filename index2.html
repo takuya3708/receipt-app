@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="レシート集計" />
+  <title>レシート集計</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --sub: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .month-bar button {
+      border: none;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .month-label { font-weight: 700; font-size: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .total-label { font-size: 12px; color: var(--sub); }
+    .total-amount { font-size: 30px; font-weight: 800; margin: 4px 0 12px; letter-spacing: -0.5px; }
+    .cat-row { margin-bottom: 8px; }
+    .cat-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-bg { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .filter-row input, .filter-row select {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: var(--card);
+    }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .item-left { min-width: 0; padding-right: 10px; }
+    .item-store { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-meta { font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .item-amount { font-weight: 700; font-size: 16px; white-space: nowrap; }
+    .empty { text-align: center; color: var(--sub); padding: 28px 10px; font-size: 14px; }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      z-index: 20;
+    }
+    .btn {
+      flex: 1;
+      max-width: 280px;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .progress-box {
+      display: none;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .progress-track { height: 6px; background: #dbeafe; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.2s; }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 560px;
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 17px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+    }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .note { font-size: 12px; color: var(--sub); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧾 レシート集計</h1>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" onclick="exportCSV()">CSV</button>
+      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="month-bar">
+      <button onclick="shiftMonth(-1)">◀</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button onclick="shiftMonth(1)">▶</button>
+    </div>
+
+    <div class="progress-box" id="progressBox">
+      <div id="progressText">解析中...</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="total-label">今月の合計支出</div>
+      <div class="total-amount" id="totalAmount">¥0</div>
+      <div id="categoryBars"></div>
+    </div>
+
+    <div class="filter-row">
+      <input type="text" id="searchInput" placeholder="店名・メモで検索" oninput="render()" />
+      <select id="filterCat" onchange="render()">
+        <option value="">全カテゴリ</option>
+        <option>食費</option>
+        <option>外食</option>
+        <option>日用品</option>
+        <option>交通費</option>
+        <option>趣味</option>
+        <option>その他</option>
+      </select>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="handleFiles(event)" />
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📷 レシート読取</button>
+    <button class="btn btn-secondary" onclick="openEntryModal()">＋ 手入力</button>
+  </div>
+
+  <!-- 登録・編集モーダル -->
+  <div class="modal-bg" id="entryModal">
+    <div class="modal">
+      <h2 id="entryModalTitle">手入力で追加</h2>
+      <input type="hidden" id="editId" />
+      <div class="field">
+        <label>日付</label>
+        <input type="date" id="fDate" />
+      </div>
+      <div class="field">
+        <label>店名</label>
+        <input type="text" id="fStore" placeholder="例: ベルク" />
+      </div>
+      <div class="field">
+        <label>金額（円）</label>
+        <input type="number" id="fAmount" inputmode="numeric" placeholder="例: 1280" />
+      </div>
+      <div class="field">
+        <label>カテゴリ</label>
+        <select id="fCategory">
+          <option>食費</option>
+          <option>外食</option>
+          <option>日用品</option>
+          <option>交通費</option>
+          <option>趣味</option>
+          <option>その他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>メモ</label>
+        <input type="text" id="fMemo" placeholder="任意" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="deleteBtn" style="display:none; flex:0.6;" onclick="deleteEntry()">削除</button>
+        <button class="btn btn-secondary" onclick="closeModal('entryModal')">閉じる</button>
+        <button class="btn btn-primary" onclick="saveEntry()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h2>設定（APIキー）</h2>
+      <div class="field">
+        <label>Gemini APIキー</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." />
+      </div>
+      <p class="note">
+        ※外部URL（Netlifyなど）で使う場合は、ご自身のGemini APIキーを入力してください。キーはこのスマホのブラウザ内（localStorage）にのみ保存されます。
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('settingsModal')">閉じる</button>
+        <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'receipt_app_items_v2';
+    const API_KEY_STORAGE = 'receipt_app_gemini_api_key';
+    const CATS = ['食費', '外食', '日用品', '交通費', '趣味', 'その他'];
+    const CAT_COLORS = {
+      '食費': '#10b981',
+      '外食': '#f59e0b',
+      '日用品': '#3b82f6',
+      '交通費': '#6366f1',
+      '趣味': '#ec4899',
+      'その他': '#6b7280'
+    };
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentYM = new Date().toISOString().slice(0, 7);
+
+    function genId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function shiftMonth(delta) {
+      const [y, m] = currentYM.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      currentYM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      render();
+    }
+
+    function render() {
+      const [y, m] = currentYM.split('-');
+      document.getElementById('monthLabel').textContent = `${y}年${Number(m)}月`;
+
+      const monthItems = items.filter(it => (it.date || '').startsWith(currentYM));
+      const total = monthItems.reduce((s, it) => s + Number(it.amount || 0), 0);
+      document.getElementById('totalAmount').textContent = '¥' + total.toLocaleString();
+
+      const catSums = {};
+      CATS.forEach(c => catSums[c] = 0);
+      monthItems.forEach(it => {
+        const c = CATS.includes(it.category) ? it.category : 'その他';
+        catSums[c] += Number(it.amount || 0);
+      });
+
+      const barsEl = document.getElementById('categoryBars');
+      barsEl.innerHTML = CATS.filter(c => catSums[c] > 0).map(c => {
+        const pct = total > 0 ? Math.round((catSums[c] / total) * 100) : 0;
+        return `
+          <div class="cat-row">
+            <div class="cat-head">
+              <span>${c}</span>
+              <span>¥${catSums[c].toLocaleString()} (${pct}%)</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" style="width:${pct}%; background:${CAT_COLORS[c]}"></div>
+            </div>
+          </div>`;
+      }).join('') || '<div class="note">この月のデータはまだありません。</div>';
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fc = document.getElementById('filterCat').value;
+      const filtered = monthItems
+        .filter(it => !fc || it.category === fc)
+        .filter(it => !q || (it.store || '').toLowerCase().includes(q) || (it.memo || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const listEl = document.getElementById('list');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">該当するレシートはありません</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(it => `
+        <div class="item" onclick="openEntryModal('${it.id}')">
+          <div class="item-left">
+            <div class="item-store">${escapeHtml(it.store || '（店名なし）')}</div>
+            <div class="item-meta">
+              <span class="badge">${escapeHtml(it.category || 'その他')}</span>
+              ${escapeHtml(it.date || '')} ${it.memo ? '・' + escapeHtml(it.memo) : ''}
+            </div>
+          </div>
+          <div class="item-amount">¥${Number(it.amount || 0).toLocaleString()}</div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function openEntryModal(id = null) {
+      document.getElementById('entryModal').classList.add('open');
+      const delBtn = document.getElementById('deleteBtn');
+      if (id) {
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        document.getElementById('entryModalTitle').textContent = 'レシートを編集';
+        document.getElementById('editId').value = it.id;
+        document.getElementById('fDate').value = it.date || '';
+        document.getElementById('fStore').value = it.store || '';
+        document.getElementById('fAmount').value = it.amount || '';
+        document.getElementById('fCategory').value = CATS.includes(it.category) ? it.category : 'その他';
+        document.getElementById('fMemo').value = it.memo || '';
+        delBtn.style.display = 'block';
+      } else {
+        document.getElementById('entryModalTitle').textContent = '手入力で追加';
+        document.getElementById('editId').value = '';
+        document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('fStore').value = '';
+        document.getElementById('fAmount').value = '';
+        document.getElementById('fCategory').value = '食費';
+        document.getElementById('fMemo').value = '';
+        delBtn.style.display = 'none';
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function saveEntry() {
+      const id = document.getElementById('editId').value;
+      const entry = {
+        id: id || genId(),
+        date: document.getElementById('fDate').value || new Date().toISOString().slice(0, 10),
+        store: document.getElementById('fStore').value.trim(),
+        amount: Number(document.getElementById('fAmount').value) || 0,
+        category: document.getElementById('fCategory').value,
+        memo: document.getElementById('fMemo').value.trim()
+      };
+      if (id) {
+        items = items.map(x => x.id === id ? entry : x);
+      } else {
+        items.push(entry);
+      }
+      currentYM = entry.date.slice(0, 7);
+      persist();
+      closeModal('entryModal');
+      render();
+    }
+
+    function deleteEntry() {
+      const id = document.getElementById('editId').value;
+      if (!id) return;
+      items = items.filter(x => x.id !== id);
+      persist();
+      closeModal('entryModal');
+      render();
+    }
+
+    function openSettings() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function saveSettings() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (key) localStorage.setItem(API_KEY_STORAGE, key);
+      else localStorage.removeItem(API_KEY_STORAGE);
+      closeModal('settingsModal');
+      alert('APIキーを保存しました');
+    }
+
+    function compressImage(file, maxSide = 1200) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(dataUrl.split(',')[1]);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    async function handleFiles(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+
+      const apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+      if (!apiKey) {
+        alert('先に右上の「⚙️」からGemini APIキーを設定してください。');
+        openSettings();
+        return;
+      }
+
+      const box = document.getElementById('progressBox');
+      const text = document.getElementById('progressText');
+      const fill = document.getElementById('progressFill');
+      box.style.display = 'block';
+
+      let added = 0;
+      let failed = 0;
+      const today = new Date().toISOString().slice(0, 10);
+
+      for (let i = 0; i < files.length; i++) {
+        text.textContent = `解析中: ${i + 1} / ${files.length} 枚目...`;
+        fill.style.width = `${Math.round((i / files.length) * 100)}%`;
+        try {
+          const base64 = await compressImage(files[i]);
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    {
+                      text: `この画像内のレシートをすべて抽出し、必ずJSON配列のみで返してください。1枚に複数ある場合は全件配列に入れてください。コードブロック(\`\`\`)は不要です。\n形式: [{"date":"YYYY-MM-DD","store":"店名","amount":数値,"category":"食費|外食|日用品|交通費|趣味|その他","memo":"一言メモ"}]\n日付が不明なら "${today}" にしてください。`
+                    },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+                  ]
+                }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
+            }
+          );
+          if (!res.ok) throw new Error('APIエラー: ' + res.status);
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+          const cleaned = raw.replace(/```json|```/g, '').trim();
+          const parsed = JSON.parse(cleaned);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          arr.forEach(r => {
+            if (!r) return;
+            items.push({
+              id: genId(),
+              date: r.date || today,
+              store: r.store || '不明な店舗',
+              amount: Number(String(r.amount || 0).replace(/[^\d.-]/g, '')) || 0,
+              category: CATS.includes(r.category) ? r.category : 'その他',
+              memo: r.memo || ''
+            });
+            added++;
+          });
+        } catch (err) {
+          console.error(err);
+          failed++;
+        }
+      }
+
+      fill.style.width = '100%';
+      persist();
+      render();
+      setTimeout(() => {
+        box.style.display = 'none';
+        alert(`${files.length}枚中 ${added}件を登録しました（失敗 ${failed}枚）`);
+      }, 200);
+    }
+
+    function exportCSV() {
+      const header = ['日付', '店名', '金額', 'カテゴリ', 'メモ'];
+      const rows = items.map(it => [
+        it.date || '',
+        `"${String(it.store || '').replace(/"/g, '""')}"`,
+        it.amount || 0,
+        it.category || '',
+        `"${String(it.memo || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `receipts_${currentYM}.csv`;
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
